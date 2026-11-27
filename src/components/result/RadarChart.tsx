@@ -1,121 +1,277 @@
 'use client';
 
-import { DIMENSIONS, type DimensionScores } from '@/lib/types';
+import { useState } from 'react';
+import { useLocale } from '@/lib/i18n/LocaleContext';
+import { DIMENSIONS, FAMILIES, getFamilyFromCode, type DimensionScores, type SAATCode } from '@/lib/types';
 
 interface RadarChartProps {
+  code: SAATCode;
   scores: DimensionScores;
-  size?: number;
 }
 
-export function RadarChart({ scores, size = 280 }: RadarChartProps) {
-  const cx = size / 2;
-  const cy = size / 2;
-  const r = size * 0.35;
-  const levels = 4;
+interface PoleNode {
+  letter: string;
+  label: string;
+  angleDeg: number;
+  intensity: number; // 0..1
+  colorHex: string;
+}
 
-  const scoreValues = [scores.d1, scores.d2, scores.d3, scores.d4];
-  const axisAngles = [-90, -90 + 90, -90 + 180, -90 + 270]; // top, right, bottom, left
+export function RadarChart({ code, scores }: RadarChartProps) {
+  const { tr } = useLocale();
+  const [hoveredIdx, setHoveredIdx] = useState<number | null>(null);
 
-  // 计算点的坐标
-  const getPoint = (angleDeg: number, value: number) => {
+  const family = FAMILIES[getFamilyFromCode(code)];
+  const width = 440;
+  const height = 360;
+  const cx = width / 2;
+  const cy = height / 2;
+  const radius = 94;
+  const labelRadius = 118;
+
+  // 8 poles arranged so opposite ends of each axis are 180° apart:
+  // Top(-90)=S, Top-Right(-45)=R, Right(0)=T, Bottom-Right(45)=I,
+  // Bottom(90)=D, Bottom-Left(135)=C, Left(180)=P, Top-Left(225)=E
+  const poles: PoleNode[] = [
+    {
+      letter: DIMENSIONS[0].left.letter,
+      label: tr(DIMENSIONS[0].left.shortLabel),
+      angleDeg: -90,
+      intensity: Math.max(0, Math.min(1, 1 - scores.d1)),
+      colorHex: DIMENSIONS[0].colorHex,
+    },
+    {
+      letter: DIMENSIONS[1].left.letter,
+      label: tr(DIMENSIONS[1].left.shortLabel),
+      angleDeg: -45,
+      intensity: Math.max(0, Math.min(1, 1 - scores.d2)),
+      colorHex: DIMENSIONS[1].colorHex,
+    },
+    {
+      letter: DIMENSIONS[2].left.letter,
+      label: tr(DIMENSIONS[2].left.shortLabel),
+      angleDeg: 0,
+      intensity: Math.max(0, Math.min(1, 1 - scores.d3)),
+      colorHex: DIMENSIONS[2].colorHex,
+    },
+    {
+      letter: DIMENSIONS[3].left.letter,
+      label: tr(DIMENSIONS[3].left.shortLabel),
+      angleDeg: 45,
+      intensity: Math.max(0, Math.min(1, 1 - scores.d4)),
+      colorHex: DIMENSIONS[3].colorHex,
+    },
+    {
+      letter: DIMENSIONS[0].right.letter,
+      label: tr(DIMENSIONS[0].right.shortLabel),
+      angleDeg: 90,
+      intensity: Math.max(0, Math.min(1, scores.d1)),
+      colorHex: DIMENSIONS[0].colorHex,
+    },
+    {
+      letter: DIMENSIONS[1].right.letter,
+      label: tr(DIMENSIONS[1].right.shortLabel),
+      angleDeg: 135,
+      intensity: Math.max(0, Math.min(1, scores.d2)),
+      colorHex: DIMENSIONS[1].colorHex,
+    },
+    {
+      letter: DIMENSIONS[2].right.letter,
+      label: tr(DIMENSIONS[2].right.shortLabel),
+      angleDeg: 180,
+      intensity: Math.max(0, Math.min(1, scores.d3)),
+      colorHex: DIMENSIONS[2].colorHex,
+    },
+    {
+      letter: DIMENSIONS[3].right.letter,
+      label: tr(DIMENSIONS[3].right.shortLabel),
+      angleDeg: 225,
+      intensity: Math.max(0, Math.min(1, scores.d4)),
+      colorHex: DIMENSIONS[3].colorHex,
+    },
+  ];
+
+  const polar = (angleDeg: number, r: number) => {
     const rad = (angleDeg * Math.PI) / 180;
-    const dist = r * value;
     return {
-      x: cx + dist * Math.cos(rad),
-      y: cy + dist * Math.sin(rad),
+      x: cx + r * Math.cos(rad),
+      y: cy + r * Math.sin(rad),
     };
   };
 
-  // 背景网格
-  const gridPolygons = Array.from({ length: levels }, (_, i) => {
-    const levelR = r * ((i + 1) / levels);
-    const pts = axisAngles.map((a) => {
-      const rad = (a * Math.PI) / 180;
-      return `${cx + levelR * Math.cos(rad)},${cy + levelR * Math.sin(rad)}`;
-    });
-    return pts.join(' ');
-  });
+  const ringLevels = [0.25, 0.5, 0.75, 1.0];
+  const ringPolygons = ringLevels.map((lvl) =>
+    poles.map((p) => {
+      const pt = polar(p.angleDeg, radius * lvl);
+      return `${pt.x},${pt.y}`;
+    }).join(' ')
+  );
 
-  // 数据多边形
-  const dataPts = axisAngles.map((a, i) => {
-    const p = getPoint(a, scoreValues[i]);
-    return `${p.x},${p.y}`;
+  // Keep a small 12% visual hub floor so opposing low poles never pinch to zero
+  const dataPoints = poles.map((p) => {
+    const dist = radius * (0.12 + 0.88 * p.intensity);
+    return polar(p.angleDeg, dist);
   });
+  const dataPolygon = dataPoints.map((pt) => `${pt.x},${pt.y}`).join(' ');
 
-  // 轴线
-  const axisLines = axisAngles.map((a) => {
-    const end = getPoint(a, 1.0);
-    return { x1: cx, y1: cy, x2: end.x, y2: end.y };
-  });
+  const hovered = hoveredIdx !== null ? poles[hoveredIdx] : null;
 
   return (
-    <svg width={size} height={size} viewBox={`0 0 ${size} ${size}`} className="mx-auto">
-      {/* 网格 */}
-      {gridPolygons.map((pts, i) => (
-        <polygon
-          key={i}
-          points={pts}
-          fill="none"
-          stroke={i === levels - 1 ? '#cbd5e1' : '#e2e8f0'}
-          strokeWidth={1}
-        />
-      ))}
-
-      {/* 轴线 */}
-      {axisLines.map((l, i) => (
-        <line key={i} {...l} stroke="#e2e8f0" strokeWidth={1} />
-      ))}
-
-      {/* 数据区域 */}
-      <polygon
-        points={dataPts.join(' ')}
-        fill="rgba(99, 102, 241, 0.2)"
-        stroke="rgb(99, 102, 241)"
-        strokeWidth={2}
-      />
-
-      {/* 数据点 */}
-      {dataPts.map((pt, i) => {
-        const [px, py] = pt.split(',').map(Number);
-        return (
-          <circle
+    <div className="w-full flex flex-col items-center">
+      <svg
+        viewBox={`0 0 ${width} ${height}`}
+        className="w-full max-w-[440px] h-auto select-none"
+        role="img"
+        aria-label={`Eight-pole radar chart for ${code}`}
+      >
+        {/* Concentric octagonal reference rings */}
+        {ringPolygons.map((pts, i) => (
+          <polygon
             key={i}
-            cx={px}
-            cy={py}
-            r={4}
-            fill="rgb(99, 102, 241)"
-            stroke="white"
-            strokeWidth={2}
+            points={pts}
+            fill={i === 1 ? 'rgba(243, 239, 231, 0.35)' : 'none'}
+            stroke={i === 1 ? '#D5CCB9' : '#E6E0D4'}
+            strokeWidth={i === 3 ? 1.25 : 1}
+            strokeDasharray={i === 1 ? '3 3' : undefined}
           />
-        );
-      })}
+        ))}
 
-      {/* 标签 */}
-      {axisAngles.map((a, i) => {
-        const p = getPoint(a, 1.15);
-        const dim = DIMENSIONS[i];
-        // 根据角度调整文字对齐
-        let textAnchor: 'start' | 'middle' | 'end' = 'middle';
-        let dy = '0.3em';
-        if (a === -90) { textAnchor = 'middle'; dy = '-0.5em'; }
-        else if (a === 90) { textAnchor = 'start'; dy = '0.3em'; }
-        else if (a === 180) { textAnchor = 'middle'; dy = '1.2em'; }
-        else if (a === 0) { textAnchor = 'end'; dy = '0.3em'; }
+        {/* Four opposing axis spokes */}
+        {[0, 1, 2, 3].map((i) => {
+          const p1 = polar(poles[i].angleDeg, radius);
+          const p2 = polar(poles[i + 4].angleDeg, radius);
+          return (
+            <line
+              key={i}
+              x1={p1.x}
+              y1={p1.y}
+              x2={p2.x}
+              y2={p2.y}
+              stroke="#E6E0D4"
+              strokeWidth={1}
+            />
+          );
+        })}
 
-        return (
-          <text
-            key={i}
-            x={p.x}
-            y={p.y}
-            textAnchor={textAnchor}
-            dy={dy}
-            className="text-[10px] fill-slate-500"
-            style={{ fontFamily: 'system-ui' }}
-          >
-            {dim.shortName}
-          </text>
-        );
-      })}
-    </svg>
+        {/* 50% ring reference badge */}
+        <text
+          x={cx + 4}
+          y={cy - radius * 0.5 - 3}
+          fontSize="9"
+          fill="#847D73"
+          fontFamily="var(--font-mono)"
+        >
+          50%
+        </text>
+
+        {/* Data polygon */}
+        <polygon
+          points={dataPolygon}
+          fill={family.accentHex}
+          fillOpacity={0.16}
+          stroke={family.accentHex}
+          strokeWidth={2.2}
+          strokeLinejoin="round"
+        />
+
+        {/* Vertex dots */}
+        {dataPoints.map((pt, i) => {
+          const pole = poles[i];
+          const isDominant = pole.intensity >= 0.5;
+          const isHovered = hoveredIdx === i;
+          return (
+            <g
+              key={pole.letter}
+              onMouseEnter={() => setHoveredIdx(i)}
+              onMouseLeave={() => setHoveredIdx(null)}
+              className="cursor-pointer"
+            >
+              <circle
+                cx={pt.x}
+                cy={pt.y}
+                r={isHovered ? 6 : isDominant ? 4.5 : 3.2}
+                fill={isDominant ? pole.colorHex : '#FFFFFF'}
+                stroke={pole.colorHex}
+                strokeWidth={isDominant ? 2 : 1.5}
+              />
+              {/* Larger invisible hit target for easy hover */}
+              <circle cx={pt.x} cy={pt.y} r={14} fill="transparent" />
+            </g>
+          );
+        })}
+
+        {/* Pole labels around perimeter */}
+        {poles.map((pole, i) => {
+          const pos = polar(pole.angleDeg, labelRadius);
+          const isDominant = pole.intensity > 0.5;
+          const cos = Math.cos((pole.angleDeg * Math.PI) / 180);
+          const sin = Math.sin((pole.angleDeg * Math.PI) / 180);
+
+          let textAnchor: 'start' | 'middle' | 'end' = 'middle';
+          if (cos > 0.3) textAnchor = 'start';
+          else if (cos < -0.3) textAnchor = 'end';
+
+          let yOffset = 4;
+          if (sin < -0.8) yOffset = -4;
+          else if (sin > 0.8) yOffset = 12;
+
+          return (
+            <g
+              key={pole.letter}
+              onMouseEnter={() => setHoveredIdx(i)}
+              onMouseLeave={() => setHoveredIdx(null)}
+              className="cursor-pointer"
+            >
+              <text
+                x={pos.x}
+                y={pos.y + yOffset}
+                textAnchor={textAnchor}
+                fontSize="12"
+                fontWeight={isDominant ? 700 : 500}
+                fill={isDominant ? '#181614' : '#847D73'}
+              >
+                <tspan
+                  fontFamily="var(--font-mono)"
+                  fontWeight={700}
+                  fill={isDominant ? pole.colorHex : '#847D73'}
+                >
+                  {pole.letter}
+                </tspan>
+                <tspan> · {pole.label}</tspan>
+              </text>
+              <text
+                x={pos.x}
+                y={pos.y + yOffset + 14}
+                textAnchor={textAnchor}
+                fontSize="10"
+                fontFamily="var(--font-mono)"
+                fill={isDominant ? pole.colorHex : '#A39C92'}
+              >
+                {Math.round(pole.intensity * 100)}%
+              </text>
+            </g>
+          );
+        })}
+      </svg>
+
+      {/* Subtle hover readout */}
+      <div className="h-6 flex items-center justify-center">
+        {hovered ? (
+          <span className="inline-flex items-center gap-2 text-xs font-mono px-3 py-1 rounded-full bg-[#F3EFE7] border border-[#E6E0D4] text-[#181614]">
+            <span
+              className="w-2 h-2 rounded-full"
+              style={{ backgroundColor: hovered.colorHex }}
+            />
+            <span>
+              {hovered.letter} · {hovered.label}: {Math.round(hovered.intensity * 100)}%
+            </span>
+          </span>
+        ) : (
+          <span className="text-[11px] font-mono text-[#847D73]">
+            {code.replace(/-/g, ' · ')}
+          </span>
+        )}
+      </div>
+    </div>
   );
 }

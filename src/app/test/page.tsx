@@ -1,69 +1,46 @@
-'use client';
+import { Suspense } from 'react';
+import type { Metadata } from 'next';
+import { TestClient } from '@/components/test/TestClient';
+import { OG_IMAGE, SITE_URL } from '@/lib/seo';
 
-import { Suspense, useState } from 'react';
-import { useSearchParams, useRouter } from 'next/navigation';
-import { QuestionCard } from '@/components/test/QuestionCard';
-import { QUESTIONS } from '@/lib/questions';
-import { evaluate } from '@/lib/saat-engine';
-import type { StudentStage, LikertValue } from '@/lib/types';
+export const dynamic = 'force-static';
 
-function TestContent() {
-  const searchParams = useSearchParams();
-  const router = useRouter();
-  const stage = (searchParams.get('stage') || 'middle') as StudentStage;
-
-  const [currentQ, setCurrentQ] = useState(0);
-  const [answers, setAnswers] = useState<LikertValue[]>([]);
-
-  const handleAnswer = (value: LikertValue) => {
-    const newAnswers = [...answers, value];
-
-    if (currentQ < QUESTIONS.length - 1) {
-      setAnswers(newAnswers);
-      setCurrentQ(currentQ + 1);
-    } else {
-      const result = evaluate(QUESTIONS, newAnswers);
-      const params = new URLSearchParams({
-        stage,
-        d1: String(result.scores.d1),
-        d2: String(result.scores.d2),
-        d3: String(result.scores.d3),
-        d4: String(result.scores.d4),
-      });
-      router.push(`/result/${result.code}?${params.toString()}`);
-    }
-  };
-
-  const q = QUESTIONS[currentQ];
-
-  return (
-    <main className="min-h-screen bg-slate-50 py-8">
-      <QuestionCard
-        questionNumber={currentQ + 1}
-        totalQuestions={QUESTIONS.length}
-        statement={q.statement}
-        dimension={q.dimension}
-        onAnswer={handleAnswer}
-        onBack={() => {
-          if (currentQ > 0) {
-            setAnswers(answers.slice(0, -1));
-            setCurrentQ(currentQ - 1);
-          }
-        }}
-        canGoBack={currentQ > 0}
-      />
-    </main>
-  );
-}
+export const metadata: Metadata = {
+  title: '60-Item Academic Aptitude Assessment — SAAT',
+  description:
+    'Take the 60-statement SAAT psychometric inventory in 5–6 minutes to discover your 4-letter academic archetype, eight-pole radar signature, study playbook, and major & career alignment free.',
+  alternates: {
+    canonical: '/test',
+  },
+  openGraph: {
+    title: 'Take the 60-Item SAAT Academic Aptitude Assessment',
+    description:
+      'Rate 60 balanced Likert statements across Pace, Thinking, Knowledge, and Drive (~5–6 minutes) and unlock your complete profile free.',
+    type: 'website',
+    locale: 'en_US',
+    url: `${SITE_URL}/test`,
+    siteName: 'SAAT',
+    images: [OG_IMAGE],
+  },
+  twitter: {
+    card: 'summary_large_image',
+    title: 'Take the 60-Item SAAT Academic Aptitude Assessment',
+    description:
+      'Rate 60 balanced Likert statements across Pace, Thinking, Knowledge, and Drive (~5–6 minutes) and unlock your complete profile free.',
+    images: [OG_IMAGE.url],
+  },
+};
 
 export default function TestPage() {
   return (
-    <Suspense fallback={
-      <div className="min-h-screen bg-slate-50 flex items-center justify-center">
-        <div className="text-slate-400">加载中...</div>
-      </div>
-    }>
-      <TestContent />
+    <Suspense
+      fallback={
+        <div className="min-h-[70vh] flex items-center justify-center">
+          <div className="text-sm font-mono text-[#847D73]">Loading SAAT inventory…</div>
+        </div>
+      }
+    >
+      <TestClient />
     </Suspense>
   );
 }

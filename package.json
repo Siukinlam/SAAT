@@ -14,7 +14,6 @@
   },
   "dependencies": {
     "@vinext/cloudflare": "^1.4.0",
-    "alipay-sdk": "^4.14.0",
     "clsx": "^2.1.1",
     "lucide-react": "^1.18.0",
     "next": "16.2.9",

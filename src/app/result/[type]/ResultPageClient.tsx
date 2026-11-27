@@ -2,159 +2,285 @@
 
 import { useState } from 'react';
 import Link from 'next/link';
-import { Button } from '@/components/ui/Button';
-import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/Card';
-import { Badge } from '@/components/ui/Badge';
-import { TypeBadge } from '@/components/result/TypeBadge';
+import {
+  ArrowRight,
+  Check,
+  Printer,
+  RotateCcw,
+  Share2,
+  Sparkles,
+} from 'lucide-react';
+import { useLocale } from '@/lib/i18n/LocaleContext';
+import { UI_COPY, formatTemplate } from '@/lib/i18n/dictionary';
+import { getAdjacentTypes, getShareText } from '@/lib/saat-engine';
+import {
+  FAMILIES,
+  SAAT_TYPES,
+  getFamilyFromCode,
+  type AcademicTrackRec,
+  type CareerHorizon,
+  type DimensionScores,
+  type LearnerStage,
+  type MajorRecommendation,
+  type SAATType,
+} from '@/lib/types';
+import { ArchetypeEmblem } from '@/components/brand/ArchetypeEmblem';
+import { CodeTiles } from '@/components/brand/CodeTiles';
 import { RadarChart } from '@/components/result/RadarChart';
 import { DimensionBars } from '@/components/result/DimensionBars';
-import { RecommendationCard } from '@/components/result/RecommendationCard';
-import { PaymentModal } from '@/components/result/PaymentModal';
 import { FullReport } from '@/components/result/FullReport';
-import { getShareText } from '@/lib/saat-engine';
-import type { SAATType, DimensionScores, StudentStage, SubjectRecommendation, MajorRecommendation, SAATCode } from '@/lib/types';
+import { ShareCardButton } from '@/components/result/ShareCardButton';
+import { Button } from '@/components/ui/Button';
 
 interface ResultPageClientProps {
   type: SAATType;
   scores: DimensionScores;
-  stage: StudentStage;
-  subjectRecs: SubjectRecommendation[];
+  stage: LearnerStage;
+  isPersonalResult: boolean;
+  academicTracks: AcademicTrackRec[];
   majorRecs: MajorRecommendation[];
+  careerHorizons: CareerHorizon[];
 }
 
-export function ResultPageClient({ type, scores, stage, subjectRecs, majorRecs }: ResultPageClientProps) {
-  const [showReport, setShowReport] = useState(false);
-  const [showPayment, setShowPayment] = useState(false);
-  const shareText = getShareText(type.code, type.name);
+export function ResultPageClient({
+  type,
+  scores,
+  stage,
+  isPersonalResult,
+  academicTracks,
+  majorRecs,
+  careerHorizons,
+}: ResultPageClientProps) {
+  const { locale, tr } = useLocale();
+  const [copied, setCopied] = useState(false);
+
+  const family = FAMILIES[getFamilyFromCode(type.code)];
+  const adjacentTypes = getAdjacentTypes(type.code);
 
   const handleShare = async () => {
+    const typeName = tr(type.name);
+    const shareText = getShareText(type.code, typeName, locale);
+    const url = window.location.href;
+
     if (navigator.share) {
       try {
         await navigator.share({
-          title: `我是 ${type.code}「${type.name}」`,
+          title: `${type.code} · ${typeName}`,
           text: shareText,
-          url: window.location.href,
+          url,
         });
-      } catch {}
-    } else {
-      await navigator.clipboard.writeText(`${shareText}\n${window.location.href}`);
-      alert('已复制分享文案和链接！');
+        return;
+      } catch {
+        // Fall through to clipboard copy if user dismissed native share or unsupported
+      }
+    }
+
+    try {
+      await navigator.clipboard.writeText(`${shareText} ${url}`);
+      setCopied(true);
+      setTimeout(() => setCopied(false), 2600);
+    } catch {
+      // Ignore clipboard failure in restricted contexts
     }
   };
 
+  const handlePrintPdf = () => {
+    window.print();
+  };
+
   return (
-    <main className="min-h-screen bg-slate-50 py-8">
-      <div className="max-w-lg mx-auto px-4 space-y-6">
-        {/* 学格徽章 */}
-        <div className="text-center">
-          <TypeBadge code={type.code} name={type.name} size="lg" />
-          <p className="mt-3 text-slate-600 text-sm leading-relaxed">{type.tagline}</p>
+    <main className="py-8 sm:py-12 px-4 sm:px-6">
+      <div className="max-w-5xl mx-auto space-y-8">
+        {/* Print-only top colophon */}
+        <div className="print-only border-b border-[#E6E0D4] pb-3 mb-4 flex items-center justify-between text-xs font-mono text-[#56514A]">
+          <span>SAAT — Student Academic Aptitude Type (saattype.com)</span>
+          <span>Archetype {type.code}</span>
         </div>
 
-        {/* 雷达图 */}
-        <Card>
-          <CardHeader>
-            <CardTitle>四维学格雷达图</CardTitle>
-          </CardHeader>
-          <CardContent className="flex justify-center">
-            <RadarChart scores={scores} />
-          </CardContent>
-        </Card>
-
-        {/* 维度分析 */}
-        <Card>
-          <CardHeader>
-            <CardTitle>维度分析</CardTitle>
-          </CardHeader>
-          <CardContent>
-            <DimensionBars scores={scores} />
-          </CardContent>
-        </Card>
-
-        {/* 学习风格 */}
-        <Card>
-          <CardHeader>
-            <CardTitle>学习风格</CardTitle>
-          </CardHeader>
-          <CardContent>
-            <p className="text-sm text-slate-600 leading-relaxed">{type.learningStyle}</p>
-          </CardContent>
-        </Card>
-
-        {/* 优势与注意 */}
-        <Card>
-          <CardHeader>
-            <CardTitle>你的优势</CardTitle>
-          </CardHeader>
-          <CardContent>
-            <div className="flex flex-wrap gap-2 mb-4">
-              {type.strengths.map((s, i) => (
-                <Badge key={i} variant="success">{s}</Badge>
-              ))}
-            </div>
-            <div className="p-3 bg-amber-50 rounded-xl text-sm text-amber-700">
-              ⚠️ {type.watchOut}
-            </div>
-          </CardContent>
-        </Card>
-
-        {/* 推荐 */}
-        {stage === 'middle' && subjectRecs.length > 0 && (
-          <RecommendationCard title="🎓 高中选科推荐（新高考3+1+2）" items={subjectRecs} />
-        )}
-        {stage === 'high' && majorRecs.length > 0 && (
-          <RecommendationCard title="🏛 大学专业推荐" items={majorRecs} />
-        )}
-
-        {/* 深度报告付费区 */}
-        {!showReport ? (
-          <Card className="bg-gradient-to-br from-indigo-50 to-purple-50 border-indigo-200">
-            <CardContent className="p-6 text-center">
-              <h3 className="font-bold text-lg text-indigo-900 mb-2">🔓 解锁深度报告</h3>
-              <p className="text-sm text-indigo-600 mb-4">
-                获取由AI生成的完整学业分析报告，包含详细的专业匹配度分析、
-                职业路径预览和个性化学习建议。
+        {/* Reference vs Personal Banner */}
+        {!isPersonalResult && (
+          <div className="no-print rounded-2xl bg-[#EEF3F8] border border-[#C8D7E6] p-4 sm:p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+            <div className="space-y-0.5">
+              <div className="text-xs font-mono uppercase tracking-wider text-[#1E2D4A] font-semibold">
+                {tr(UI_COPY.result.referenceBannerTitle)}
+              </div>
+              <p className="text-xs sm:text-sm text-[#56514A]">
+                {formatTemplate(UI_COPY.result.referenceBannerDesc, locale, {
+                  code: type.code.replace(/-/g, ''),
+                })}
               </p>
-              <div className="text-2xl font-bold text-indigo-800 mb-4">¥9.9</div>
-              <Button onClick={() => setShowPayment(true)} size="lg">
-                立即解锁
+            </div>
+            <Link href={`/test?stage=${stage}`} className="no-underline shrink-0">
+              <Button size="sm" variant="primary">
+                <span>{tr(UI_COPY.result.referenceBannerCta)}</span>
+                <ArrowRight className="w-3.5 h-3.5" />
               </Button>
-              <p className="text-xs text-indigo-400 mt-2">扫码支付 · 输入解锁码 · 即刻查看</p>
-            </CardContent>
-          </Card>
-        ) : (
-          <FullReport
-            type={type}
-            scores={scores}
-            stage={stage}
-            subjectRecs={subjectRecs}
-            majorRecs={majorRecs}
-          />
+            </Link>
+          </div>
         )}
 
-        {/* 支付弹窗 */}
-        {showPayment && (
-          <PaymentModal
-            onUnlock={() => { setShowReport(true); setShowPayment(false); }}
-            onClose={() => setShowPayment(false)}
-          />
-        )}
+        {/* Cover Masthead */}
+        <section className="rounded-3xl bg-white border border-[#E6E0D4] p-6 sm:p-10 shadow-[0_12px_30px_-14px_rgba(24,22,20,0.06)] print-flat print-break-avoid">
+          <div className="flex flex-col md:flex-row md:items-center justify-between gap-8">
+            <div className="flex flex-col sm:flex-row sm:items-center gap-6">
+              <ArchetypeEmblem code={type.code} size={92} className="shrink-0" />
+              <div className="space-y-3">
+                <div className="flex flex-wrap items-center gap-2">
+                  <span
+                    className="inline-flex items-center px-3 py-1 rounded-full text-xs font-medium border"
+                    style={{
+                      backgroundColor: family.softBgHex,
+                      borderColor: family.borderHex,
+                      color: family.textHex,
+                    }}
+                  >
+                    {tr(family.name)} · {family.codePair}
+                  </span>
+                  {isPersonalResult && (
+                    <span className="inline-flex items-center gap-1 px-3 py-1 rounded-full text-[11px] font-mono uppercase tracking-wider bg-[#F3EFE7] border border-[#E6E0D4] text-[#56514A]">
+                      <Sparkles className="w-3 h-3 text-[#1E2D4A]" />
+                      {tr(UI_COPY.result.personalBadge)}
+                    </span>
+                  )}
+                </div>
 
-        {/* 分享按钮 */}
-        <div className="flex flex-col gap-3 pb-8">
-          <Button onClick={handleShare} size="lg" className="w-full">
-            📤 分享我的学格
-          </Button>
-          <Link href="/test">
-            <Button variant="outline" size="lg" className="w-full">
-              🔄 重新测评
-            </Button>
-          </Link>
-          <Link href="/">
-            <Button variant="ghost" size="sm" className="w-full">
-              了解更多学格类型 →
-            </Button>
-          </Link>
+                <h1 className="font-editorial text-4xl sm:text-5xl font-semibold text-[#181614] tracking-tight">
+                  {tr(type.name)}
+                </h1>
+
+                <p className="text-base text-[#56514A] max-w-xl leading-relaxed">
+                  {tr(type.tagline)}
+                </p>
+
+                <CodeTiles code={type.code} size="md" className="pt-1" />
+              </div>
+            </div>
+
+            {/* Action Toolbar */}
+            <div className="no-print flex flex-row md:flex-col flex-wrap gap-2.5 shrink-0">
+              <Button variant="primary" size="md" onClick={handleShare}>
+                {copied ? <Check className="w-4 h-4" /> : <Share2 className="w-4 h-4" />}
+                <span>{copied ? tr(UI_COPY.result.copiedToast) : tr(UI_COPY.result.shareBtn)}</span>
+              </Button>
+              <ShareCardButton
+                type={type}
+                scores={scores}
+                isPersonalResult={isPersonalResult}
+              />
+              <Button variant="outline" size="md" onClick={handlePrintPdf}>
+                <Printer className="w-4 h-4" />
+                <span>{tr(UI_COPY.result.exportPdfBtn)}</span>
+              </Button>
+              <Link href={`/test?stage=${stage}`} className="no-underline">
+                <Button variant="ghost" size="sm" className="w-full justify-start">
+                  <RotateCcw className="w-3.5 h-3.5" />
+                  <span>{tr(UI_COPY.result.retakeBtn)}</span>
+                </Button>
+              </Link>
+            </div>
+          </div>
+        </section>
+
+        {/* Psychometric Dashboard: 8-Pole Radar + Bipolar Spectrum Bars */}
+        <section className="grid grid-cols-1 lg:grid-cols-12 gap-6 print-break-avoid">
+          <div className="lg:col-span-6 rounded-2xl bg-white border border-[#E6E0D4] p-6 sm:p-7 flex flex-col justify-between gap-4 print-flat">
+            <div className="space-y-1">
+              <h2 className="font-editorial text-2xl font-semibold text-[#181614]">
+                {tr(UI_COPY.result.radarTitle)}
+              </h2>
+              <p className="text-xs text-[#847D73]">
+                {tr(UI_COPY.result.radarSubtitle)}
+              </p>
+            </div>
+            <RadarChart code={type.code} scores={scores} />
+          </div>
+
+          <div className="lg:col-span-6 rounded-2xl bg-white border border-[#E6E0D4] p-6 sm:p-7 flex flex-col justify-between gap-6 print-flat">
+            <div className="space-y-1">
+              <h2 className="font-editorial text-2xl font-semibold text-[#181614]">
+                {tr(UI_COPY.result.barsTitle)}
+              </h2>
+              <p className="text-xs text-[#847D73]">
+                {tr(UI_COPY.result.barsSubtitle)}
+              </p>
+            </div>
+            <DimensionBars scores={scores} />
+          </div>
+        </section>
+
+        {/* Complete Free Report */}
+        <FullReport
+          type={type}
+          scores={scores}
+          stage={stage}
+          academicTracks={academicTracks}
+          majorRecs={majorRecs}
+          careerHorizons={careerHorizons}
+        />
+
+        {/* Adjacent Archetypes Exploration */}
+        <section className="no-print rounded-2xl bg-white border border-[#E6E0D4] p-6 sm:p-8 space-y-6">
+          <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4">
+            <div className="space-y-1">
+              <h2 className="font-editorial text-2xl font-semibold text-[#181614]">
+                {tr(UI_COPY.result.adjacentTitle)}
+              </h2>
+              <p className="text-sm text-[#56514A]">
+                {tr(UI_COPY.result.adjacentSubtitle)}
+              </p>
+            </div>
+            <Link href="/types" className="no-underline shrink-0">
+              <Button variant="outline" size="sm">
+                <span>{tr(UI_COPY.result.allTypesBtn)}</span>
+                <ArrowRight className="w-3.5 h-3.5" />
+              </Button>
+            </Link>
+          </div>
+
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3.5">
+            {adjacentTypes.map((adj) => {
+              const adjType = SAAT_TYPES[adj.code];
+              return (
+                <Link
+                  key={adj.code}
+                  href={`/result/${adj.code}`}
+                  className="group rounded-xl bg-[#FAF8F4] border border-[#E6E0D4] p-4 hover:bg-white hover:border-[#1E2D4A]/40 transition-all space-y-2.5 no-underline"
+                >
+                  <div className="flex items-center justify-between gap-2">
+                    <span
+                      className="text-[10px] font-mono px-2 py-0.5 rounded border"
+                      style={{
+                        backgroundColor: adj.flippedDimension.softBgHex,
+                        borderColor: adj.flippedDimension.borderHex,
+                        color: adj.flippedDimension.colorHex,
+                      }}
+                    >
+                      {adj.fromLetter} → {adj.toLetter}
+                    </span>
+                    <span className="text-[11px] font-mono text-[#847D73]">
+                      {adj.code.replace(/-/g, '')}
+                    </span>
+                  </div>
+                  <div className="flex items-center gap-3">
+                    <ArchetypeEmblem code={adj.code} size={38} className="shrink-0" />
+                    <div className="min-w-0">
+                      <div className="font-editorial text-base font-semibold text-[#181614] group-hover:text-[#1E2D4A] truncate">
+                        {tr(adjType.name)}
+                      </div>
+                      <div className="text-[11px] text-[#847D73] truncate">
+                        {tr(adj.flippedDimension.name)}
+                      </div>
+                    </div>
+                  </div>
+                </Link>
+              );
+            })}
+          </div>
+        </section>
+
+        {/* Print-only footer colophon */}
+        <div className="print-only text-center text-xs text-[#847D73] pt-4 border-t border-[#E6E0D4]">
+          SAAT Academic Aptitude Report · saattype.com · Archetype {type.code} ({type.name.en} / {type.name.zh})
         </div>
       </div>
     </main>

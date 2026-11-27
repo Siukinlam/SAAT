@@ -1,29 +1,66 @@
-import type { Metadata } from "next";
-import { Geist, Geist_Mono } from "next/font/google";
-import { Header } from "@/components/layout/Header";
-import { Footer } from "@/components/layout/Footer";
-import "./globals.css";
+import type { Metadata } from 'next';
+import { Newsreader, Plus_Jakarta_Sans, JetBrains_Mono } from 'next/font/google';
+import { LocaleProvider } from '@/lib/i18n/LocaleContext';
+import { Header } from '@/components/layout/Header';
+import { Footer } from '@/components/layout/Footer';
+import { OG_IMAGE, SITE_URL } from '@/lib/seo';
+import './globals.css';
 
-const geistSans = Geist({
-  variable: "--font-geist-sans",
-  subsets: ["latin"],
+const newsreader = Newsreader({
+  subsets: ['latin'],
+  weight: ['400', '500', '600', '700'],
+  style: ['normal', 'italic'],
+  variable: '--font-display',
+  display: 'swap',
 });
 
-const geistMono = Geist_Mono({
-  variable: "--font-geist-mono",
-  subsets: ["latin"],
+const plusJakartaSans = Plus_Jakarta_Sans({
+  subsets: ['latin'],
+  weight: ['400', '500', '600', '700'],
+  variable: '--font-body',
+  display: 'swap',
+});
+
+const jetBrainsMono = JetBrains_Mono({
+  subsets: ['latin'],
+  weight: ['400', '500', '600', '700'],
+  variable: '--font-code',
+  display: 'swap',
 });
 
 export const metadata: Metadata = {
-  title: "SAAT 学格 — 发现你的学业倾向",
+  metadataBase: new URL(SITE_URL),
+  title: 'SAAT — Student Academic Aptitude Type | 16 Academic Archetypes',
   description:
-    "SAAT（Student Academic Aptitude Type）学业倾向测评。60道题，5分钟，发现你的专属学格代号，获取个性化的分科/专业推荐。",
-  keywords: ["学格", "SAAT", "学业测评", "高考志愿", "选科", "专业选择"],
+    'Discover your 4-letter academic archetype in 5–6 minutes. Complete the 60-statement SAAT psychometric assessment for an instant, free report with radar signature, study playbook, and major & career insights.',
+  keywords: [
+    'SAAT',
+    'Student Academic Aptitude Type',
+    'learning style test',
+    'academic archetype',
+    'study temperament',
+    'college major alignment',
+    '学格测评',
+  ],
+  alternates: {
+    canonical: '/',
+  },
   openGraph: {
-    title: "SAAT 学格 — 发现你的学业倾向",
-    description: "20道题，3分钟，发现你的专属学格代号！发现你的学格，找到你的方向。",
-    type: "website",
-    locale: "zh_CN",
+    title: 'SAAT — Discover How Your Mind Actually Learns',
+    description:
+      '60 Likert statements, ~5–6 minutes, 4 cognitive axes, 16 academic archetypes—complete dossier unlocked free.',
+    type: 'website',
+    locale: 'en_US',
+    url: SITE_URL,
+    siteName: 'SAAT',
+    images: [OG_IMAGE],
+  },
+  twitter: {
+    card: 'summary_large_image',
+    title: 'SAAT — Discover How Your Mind Actually Learns',
+    description:
+      '60 Likert statements, ~5–6 minutes, 4 cognitive axes, 16 academic archetypes—complete dossier unlocked free.',
+    images: [OG_IMAGE.url],
   },
 };
 
@@ -34,13 +71,15 @@ export default function RootLayout({
 }>) {
   return (
     <html
-      lang="zh-CN"
-      className={`${geistSans.variable} ${geistMono.variable} h-full antialiased`}
+      lang="en"
+      className={`${newsreader.variable} ${plusJakartaSans.variable} ${jetBrainsMono.variable} h-full`}
     >
-      <body className="min-h-full flex flex-col bg-white text-slate-900">
-        <Header />
-        <div className="flex-1">{children}</div>
-        <Footer />
+      <body className="min-h-full flex flex-col font-sans bg-[#FAF8F4] text-[#181614] selection:bg-[#1E2D4A]/15 selection:text-[#181614]">
+        <LocaleProvider initialLocale="en">
+          <Header />
+          <div className="flex-1">{children}</div>
+          <Footer />
+        </LocaleProvider>
       </body>
     </html>
   );
