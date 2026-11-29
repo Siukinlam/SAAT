@@ -11,6 +11,7 @@ import {
   type DimensionScores,
   type SAATType,
 } from '@/lib/types';
+import { getArchetypeImagePath } from '@/components/brand/ArchetypePortrait';
 import { Button } from '@/components/ui/Button';
 
 interface ShareCardButtonProps {
@@ -117,6 +118,16 @@ function wrapLines(
   return lines;
 }
 
+function loadCardPortrait(src: string): Promise<HTMLImageElement | null> {
+  return new Promise((resolve) => {
+    const img = new Image();
+    img.crossOrigin = 'anonymous';
+    img.onload = () => resolve(img);
+    img.onerror = () => resolve(null);
+    img.src = src;
+  });
+}
+
 export function ShareCardButton({
   type,
   scores,
@@ -126,13 +137,18 @@ export function ShareCardButton({
   const [saved, setSaved] = useState(false);
 
   const handleDownloadCard = async () => {
-    try {
-      if (typeof document !== 'undefined' && 'fonts' in document) {
-        await document.fonts.ready;
-      }
-    } catch {
-      // Proceed with fallback fonts if font readiness check throws
-    }
+    const [portraitImg] = await Promise.all([
+      loadCardPortrait(getArchetypeImagePath(type.code)),
+      (async () => {
+        try {
+          if (typeof document !== 'undefined' && 'fonts' in document) {
+            await document.fonts.ready;
+          }
+        } catch {
+          // Proceed with fallback fonts if font readiness check throws
+        }
+      })(),
+    ]);
 
     const W = 1200;
     const H = 675;
@@ -236,19 +252,56 @@ export function ShareCardButton({
     ctx.textAlign = 'center';
     ctx.fillText(badgeLabel, cardX + cardW - badgeW / 2 - 34, 62);
 
-    // 3. Left column: Family badge + 4-letter code tiles + Archetype Name + Tagline
+    // 3. Left column: Optional Portrait Plate + Family badge + 4-letter code tiles + Archetype Name + Tagline
     const leftX = 64;
+    const hasPortrait = portraitImg !== null;
+
+    if (portraitImg) {
+      const plateX = leftX;
+      const plateY = 114;
+      const plateS = 140;
+      drawRoundedBox(
+        ctx,
+        plateX,
+        plateY,
+        plateS,
+        plateS,
+        18,
+        '#FAF8F4',
+        family.borderHex,
+        1.4
+      );
+      ctx.save();
+      roundRectPath(ctx, plateX + 2, plateY + 2, plateS - 4, plateS - 4, 16);
+      ctx.clip();
+      const pad = 6;
+      const box = plateS - pad * 2;
+      const scale = Math.min(box / portraitImg.width, box / portraitImg.height);
+      const dw = portraitImg.width * scale;
+      const dh = portraitImg.height * scale;
+      ctx.drawImage(
+        portraitImg,
+        plateX + pad + (box - dw) / 2,
+        plateY + pad + (box - dh) / 2,
+        dw,
+        dh
+      );
+      ctx.restore();
+    }
+
+    const textX = hasPortrait ? 224 : leftX;
+    const maxTextW = hasPortrait ? 464 : 620;
 
     const famText = `${tr(family.name)} · ${family.codePair}`;
     ctx.font = `600 14px ${SANS_FONT}`;
     const famW = ctx.measureText(famText).width + 28;
-    drawRoundedBox(ctx, leftX, 118, famW, 30, 15, family.softBgHex, family.borderHex, 1.2);
+    drawRoundedBox(ctx, textX, 118, famW, 30, 15, family.softBgHex, family.borderHex, 1.2);
     ctx.fillStyle = family.textHex;
     ctx.textAlign = 'left';
-    ctx.fillText(famText, leftX + 14, 134);
+    ctx.fillText(famText, textX + 14, 134);
 
     // 4-letter code tiles
-    const tileStartX = leftX + famW + 16;
+    const tileStartX = textX + famW + 14;
     const tileW = 36;
     const tileH = 34;
     letters.forEach((letter, idx) => {
@@ -266,21 +319,21 @@ export function ShareCardButton({
     ctx.fillStyle = '#181614';
     ctx.textAlign = 'left';
     ctx.textBaseline = 'alphabetic';
-    let titleSize = 48;
+    let titleSize = hasPortrait ? 42 : 48;
     ctx.font = `700 ${titleSize}px ${SERIF_FONT}`;
-    while (titleSize > 34 && ctx.measureText(nameText).width > 620) {
+    while (titleSize > 28 && ctx.measureText(nameText).width > maxTextW) {
       titleSize -= 2;
       ctx.font = `700 ${titleSize}px ${SERIF_FONT}`;
     }
-    ctx.fillText(nameText, leftX, 214);
+    ctx.fillText(nameText, textX, hasPortrait ? 202 : 214);
 
     // Tagline (max 2 lines)
     const taglineText = tr(type.tagline);
     ctx.fillStyle = '#56514A';
-    ctx.font = `400 18px ${SANS_FONT}`;
-    const taglineLines = wrapLines(ctx, taglineText, 620, 2);
+    ctx.font = `400 ${hasPortrait ? 17 : 18}px ${SANS_FONT}`;
+    const taglineLines = wrapLines(ctx, taglineText, maxTextW, 2);
     taglineLines.forEach((line, idx) => {
-      ctx.fillText(line, leftX, 250 + idx * 27);
+      ctx.fillText(line, textX, (hasPortrait ? 236 : 250) + idx * 25);
     });
 
     // Divider above Dimension Bars

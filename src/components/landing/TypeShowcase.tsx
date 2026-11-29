@@ -11,7 +11,7 @@ import {
   SAAT_TYPES,
   type ArchetypeFamily,
 } from '@/lib/types';
-import { ArchetypeEmblem } from '@/components/brand/ArchetypeEmblem';
+import { ArchetypePortrait } from '@/components/brand/ArchetypePortrait';
 import { CodeTiles } from '@/components/brand/CodeTiles';
 import { Button } from '@/components/ui/Button';
 import { cn } from '@/lib/utils';
@@ -104,32 +104,38 @@ export function TypeShowcase() {
               <Link
                 key={code}
                 href={`/result/${code}`}
-                className="group rounded-2xl bg-white border border-[#E6E0D4] p-5 hover:border-[#1E2D4A]/45 hover:shadow-[0_10px_24px_-12px_rgba(24,22,20,0.12)] transition-all flex flex-col justify-between gap-4 no-underline"
+                className="group rounded-2xl bg-white border border-[#E6E0D4] overflow-hidden hover:border-[#1E2D4A]/45 hover:shadow-[0_10px_24px_-12px_rgba(24,22,20,0.12)] transition-all flex flex-col justify-between no-underline"
               >
-                <div className="space-y-3.5">
-                  <div className="flex items-start justify-between gap-3">
-                    <ArchetypeEmblem code={code} size={46} />
-                    <CodeTiles code={code} size="xs" />
-                  </div>
-                  <div>
-                    <div
-                      className="text-[11px] font-medium mb-1"
-                      style={{ color: fam.textHex }}
-                    >
-                      {tr(fam.name)}
-                    </div>
-                    <h3 className="font-editorial text-xl font-semibold text-[#181614] group-hover:text-[#1E2D4A] transition-colors">
-                      {tr(type.name)}
-                    </h3>
-                  </div>
-                  <p className="text-xs text-[#56514A] leading-relaxed line-clamp-3">
-                    {tr(type.tagline)}
-                  </p>
+                <div className="relative bg-[#FAF8F4] border-b border-[#E6E0D4] px-4 pt-10 pb-2.5 flex items-center justify-center">
+                  <CodeTiles code={code} size="xs" className="absolute top-3 right-3" />
+                  <ArchetypePortrait
+                    code={code}
+                    className="w-36 h-36 object-contain transition-transform duration-300 group-hover:scale-[1.04]"
+                  />
                 </div>
 
-                <div className="pt-2 border-t border-[#F3EFE7] flex items-center justify-between text-xs font-medium text-[#847D73] group-hover:text-[#1E2D4A]">
-                  <span className="font-mono">{code.replace(/-/g, '')}</span>
-                  <ArrowRight className="w-3.5 h-3.5 transition-transform group-hover:translate-x-0.5" />
+                <div className="p-5 flex-1 flex flex-col justify-between gap-4">
+                  <div className="space-y-2">
+                    <div>
+                      <div
+                        className="text-[11px] font-medium mb-1"
+                        style={{ color: fam.textHex }}
+                      >
+                        {tr(fam.name)}
+                      </div>
+                      <h3 className="font-editorial text-xl font-semibold text-[#181614] group-hover:text-[#1E2D4A] transition-colors">
+                        {tr(type.name)}
+                      </h3>
+                    </div>
+                    <p className="text-xs text-[#56514A] leading-relaxed line-clamp-3">
+                      {tr(type.tagline)}
+                    </p>
+                  </div>
+
+                  <div className="pt-2 border-t border-[#F3EFE7] flex items-center justify-between text-xs font-medium text-[#847D73] group-hover:text-[#1E2D4A]">
+                    <span className="font-mono">{code.replace(/-/g, '')}</span>
+                    <ArrowRight className="w-3.5 h-3.5 transition-transform group-hover:translate-x-0.5" />
+                  </div>
                 </div>
               </Link>
             );

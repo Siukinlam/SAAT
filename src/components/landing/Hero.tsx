@@ -17,7 +17,7 @@ import {
   type SAATCode,
 } from '@/lib/types';
 import { Button } from '@/components/ui/Button';
-import { ArchetypeEmblem } from '@/components/brand/ArchetypeEmblem';
+import { ArchetypePortrait } from '@/components/brand/ArchetypePortrait';
 import { CodeTiles } from '@/components/brand/CodeTiles';
 import { cn } from '@/lib/utils';
 
@@ -112,7 +112,13 @@ export function Hero() {
               <div className="p-6 space-y-6">
                 {/* Live Archetype Preview */}
                 <div className="flex items-start gap-4">
-                  <ArchetypeEmblem code={activeCode} size={68} className="shrink-0" />
+                  <div className="w-24 h-24 sm:w-28 sm:h-28 rounded-2xl bg-[#FAF8F4] border border-[#E6E0D4] overflow-hidden shrink-0 flex items-center justify-center p-1">
+                    <ArchetypePortrait
+                      code={activeCode}
+                      priority
+                      className="w-full h-full object-contain"
+                    />
+                  </div>
                   <div className="min-w-0 flex-1 space-y-1.5">
                     <div className="flex items-center gap-2 flex-wrap">
                       <span

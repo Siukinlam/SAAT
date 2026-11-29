@@ -24,7 +24,7 @@ import {
   type MajorRecommendation,
   type SAATType,
 } from '@/lib/types';
-import { ArchetypeEmblem } from '@/components/brand/ArchetypeEmblem';
+import { ArchetypePortrait } from '@/components/brand/ArchetypePortrait';
 import { CodeTiles } from '@/components/brand/CodeTiles';
 import { RadarChart } from '@/components/result/RadarChart';
 import { DimensionBars } from '@/components/result/DimensionBars';
@@ -123,7 +123,13 @@ export function ResultPageClient({
         <section className="rounded-3xl bg-white border border-[#E6E0D4] p-6 sm:p-10 shadow-[0_12px_30px_-14px_rgba(24,22,20,0.06)] print-flat print-break-avoid">
           <div className="flex flex-col md:flex-row md:items-center justify-between gap-8">
             <div className="flex flex-col sm:flex-row sm:items-center gap-6">
-              <ArchetypeEmblem code={type.code} size={92} className="shrink-0" />
+              <div className="w-32 h-32 sm:w-40 sm:h-40 rounded-2xl bg-[#FAF8F4] border border-[#E6E0D4] overflow-hidden shrink-0 flex items-center justify-center p-1.5">
+                <ArchetypePortrait
+                  code={type.code}
+                  priority
+                  className="w-full h-full object-contain"
+                />
+              </div>
               <div className="space-y-3">
                 <div className="flex flex-wrap items-center gap-2">
                   <span
@@ -262,7 +268,12 @@ export function ResultPageClient({
                     </span>
                   </div>
                   <div className="flex items-center gap-3">
-                    <ArchetypeEmblem code={adj.code} size={38} className="shrink-0" />
+                    <div className="w-12 h-12 rounded-xl bg-white border border-[#E6E0D4] overflow-hidden shrink-0 flex items-center justify-center p-0.5">
+                      <ArchetypePortrait
+                        code={adj.code}
+                        className="w-full h-full object-contain"
+                      />
+                    </div>
                     <div className="min-w-0">
                       <div className="font-editorial text-base font-semibold text-[#181614] group-hover:text-[#1E2D4A] truncate">
                         {tr(adjType.name)}

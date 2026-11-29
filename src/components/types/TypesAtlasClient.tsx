@@ -16,7 +16,7 @@ import {
   type Dim3,
   type Dim4,
 } from '@/lib/types';
-import { ArchetypeEmblem } from '@/components/brand/ArchetypeEmblem';
+import { ArchetypePortrait } from '@/components/brand/ArchetypePortrait';
 import { CodeTiles } from '@/components/brand/CodeTiles';
 import { Button } from '@/components/ui/Button';
 import { cn } from '@/lib/utils';
@@ -224,49 +224,52 @@ export function TypesAtlasClient() {
               <Link
                 key={code}
                 href={`/result/${code}`}
-                className="group rounded-2xl bg-white border border-[#E6E0D4] p-5 hover:border-[#1E2D4A]/45 hover:shadow-[0_12px_28px_-14px_rgba(24,22,20,0.14)] transition-all flex flex-col justify-between gap-4 no-underline"
+                className="group rounded-2xl bg-white border border-[#E6E0D4] overflow-hidden hover:border-[#1E2D4A]/45 hover:shadow-[0_12px_28px_-14px_rgba(24,22,20,0.14)] transition-all flex flex-col justify-between no-underline"
               >
-                <div className="space-y-3.5">
-                  <div className="flex items-start justify-between gap-2">
-                    <ArchetypeEmblem code={code} size={50} />
-                    <CodeTiles code={code} size="xs" />
-                  </div>
+                <div className="relative bg-[#FAF8F4] border-b border-[#E6E0D4] px-4 pt-11 pb-3 flex items-center justify-center">
+                  <span
+                    className="absolute top-3 left-3 text-[10px] font-mono uppercase tracking-wider px-2 py-0.5 rounded-full border"
+                    style={{
+                      backgroundColor: fam.softBgHex,
+                      borderColor: fam.borderHex,
+                      color: fam.textHex,
+                    }}
+                  >
+                    {tr(fam.name)}
+                  </span>
+                  <CodeTiles code={code} size="xs" className="absolute top-3 right-3" />
+                  <ArchetypePortrait
+                    code={code}
+                    className="w-40 h-40 object-contain transition-transform duration-300 group-hover:scale-[1.04]"
+                  />
+                </div>
 
-                  <div>
-                    <span
-                      className="inline-block text-[10px] font-mono uppercase tracking-wider px-2 py-0.5 rounded-full border mb-2"
-                      style={{
-                        backgroundColor: fam.softBgHex,
-                        borderColor: fam.borderHex,
-                        color: fam.textHex,
-                      }}
-                    >
-                      {tr(fam.name)}
-                    </span>
+                <div className="p-5 flex-1 flex flex-col justify-between gap-4">
+                  <div className="space-y-2.5">
                     <h2 className="font-editorial text-xl font-semibold text-[#181614] group-hover:text-[#1E2D4A] transition-colors">
                       {tr(type.name)}
                     </h2>
+
+                    <p className="text-xs text-[#56514A] leading-relaxed">
+                      {tr(type.tagline)}
+                    </p>
+
+                    <div className="flex flex-wrap gap-1.5 pt-1">
+                      {type.strengths.slice(0, 2).map((s, i) => (
+                        <span
+                          key={i}
+                          className="text-[11px] px-2 py-0.5 rounded-md bg-[#FAF8F4] border border-[#E6E0D4] text-[#56514A]"
+                        >
+                          {tr(s)}
+                        </span>
+                      ))}
+                    </div>
                   </div>
 
-                  <p className="text-xs text-[#56514A] leading-relaxed">
-                    {tr(type.tagline)}
-                  </p>
-
-                  <div className="flex flex-wrap gap-1.5 pt-1">
-                    {type.strengths.slice(0, 2).map((s, i) => (
-                      <span
-                        key={i}
-                        className="text-[11px] px-2 py-0.5 rounded-md bg-[#FAF8F4] border border-[#E6E0D4] text-[#56514A]"
-                      >
-                        {tr(s)}
-                      </span>
-                    ))}
+                  <div className="pt-3 border-t border-[#F3EFE7] flex items-center justify-between text-xs font-medium text-[#1E2D4A]">
+                    <span>{tr(UI_COPY.hero.specimenOpen)}</span>
+                    <ArrowRight className="w-3.5 h-3.5 transition-transform group-hover:translate-x-0.5" />
                   </div>
-                </div>
-
-                <div className="pt-3 border-t border-[#F3EFE7] flex items-center justify-between text-xs font-medium text-[#1E2D4A]">
-                  <span>{tr(UI_COPY.hero.specimenOpen)}</span>
-                  <ArrowRight className="w-3.5 h-3.5 transition-transform group-hover:translate-x-0.5" />
                 </div>
               </Link>
             );
